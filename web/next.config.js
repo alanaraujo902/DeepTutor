@@ -1,6 +1,23 @@
 /** @type {import('next').NextConfig} */
 
+function backendInternalOrigin() {
+  if (process.env.BACKEND_INTERNAL_URL) {
+    return process.env.BACKEND_INTERNAL_URL.replace(/\/$/, "");
+  }
+  const port = process.env.BACKEND_PORT || "8001";
+  return `http://127.0.0.1:${port}`;
+}
+
 const nextConfig = {
+  async rewrites() {
+    const dest = backendInternalOrigin();
+    return [
+      {
+        source: "/api/:path*",
+        destination: `${dest}/api/:path*`,
+      },
+    ];
+  },
   // Move dev indicator to bottom-right corner
   devIndicators: {
     position: "bottom-right",

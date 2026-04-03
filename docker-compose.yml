@@ -28,7 +28,8 @@ services:
     container_name: deeptutor
     restart: unless-stopped
     ports:
-      - "${BACKEND_PORT:-8001}:${BACKEND_PORT:-8001}"
+      # Host port (default 8005) maps to container BACKEND_PORT (default 8001)
+      - "${BACKEND_HOST_PORT:-8005}:${BACKEND_PORT:-8001}"
       - "${FRONTEND_PORT:-3782}:${FRONTEND_PORT:-3782}"
 
     # Load environment variables from .env file
@@ -61,19 +62,21 @@ services:
       # ============================================
       # Service Ports Configuration
       # ============================================
-      # Backend API port (default: 8001)
+      # Backend API port inside the container (default: 8001). Publish on host via BACKEND_HOST_PORT.
       - BACKEND_PORT=${BACKEND_PORT:-8001}
+      # Host-published backend port (browser on your machine must use this, not BACKEND_PORT)
+      - BACKEND_HOST_PORT=${BACKEND_HOST_PORT:-8005}
       # Frontend web port (default: 3782)
       - FRONTEND_PORT=${FRONTEND_PORT:-3782}
       # ============================================
       # API URL Configuration (Important for Cloud Deployment)
       # ============================================
       # For CLOUD/REMOTE deployment: Set this to your server's public URL
-      # Example: https://your-server.com:8001 or https://api.yourdomain.com
-      # If not set, defaults to http://localhost:${BACKEND_PORT} (only works locally)
+      # Example: https://your-server.com:8005 or https://api.yourdomain.com
+      # Default matches BACKEND_HOST_PORT so the browser hits the mapped host port (not container-internal 8001)
       - NEXT_PUBLIC_API_BASE_EXTERNAL=${NEXT_PUBLIC_API_BASE_EXTERNAL:-}
-      # Alternative: Direct API base URL (same priority as NEXT_PUBLIC_API_BASE_EXTERNAL)
-      - NEXT_PUBLIC_API_BASE=${NEXT_PUBLIC_API_BASE:-}
+      # Browser → API URL; default http://localhost:8005 when using default compose port mapping
+      - NEXT_PUBLIC_API_BASE=${NEXT_PUBLIC_API_BASE:-http://localhost:8005}
 
     volumes:
       # Mount local config directory (read-only)

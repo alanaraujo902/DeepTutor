@@ -23,7 +23,7 @@ import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import "katex/dist/katex.min.css";
 import { useGlobal } from "@/context/GlobalContext";
-import { API_BASE_URL, apiUrl } from "@/lib/api";
+import { getApiBaseUrl, apiUrl } from "@/lib/api";
 import { processLatexContent } from "@/lib/latex";
 import AddToNotebookModal from "@/components/AddToNotebookModal";
 import { useTranslation } from "react-i18next";
@@ -39,16 +39,18 @@ const resolveArtifactUrl = (url?: string | null, outputDir?: string) => {
   const normalized = url.replace(/^\.\//, "");
 
   // Backend already rewrote to /api/outputs/solve/...
+  const apiBase = getApiBaseUrl();
+
   if (normalized.startsWith("/api/outputs/")) {
-    return `${API_BASE_URL}${normalized}`;
+    return `${apiBase}${normalized}`;
   }
 
   if (normalized.startsWith("api/outputs/")) {
-    return `${API_BASE_URL}/${normalized}`;
+    return `${apiBase}/${normalized}`;
   }
 
   if (normalized.startsWith("artifacts/") && outputDir) {
-    return `${API_BASE_URL}/api/outputs/solve/${outputDir}/${normalized}`;
+    return `${apiBase}/api/outputs/solve/${outputDir}/${normalized}`;
   }
 
   return url;

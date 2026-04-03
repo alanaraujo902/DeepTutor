@@ -1,39 +1,67 @@
 // API configuration and utility functions
 
-// Get API base URL from environment variable
-// This is automatically set by start_web.py based on config/main.yaml
-// The .env.local file is auto-generated on startup with the correct backend port
-export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE ||
-  (() => {
-    if (typeof window !== "undefined") {
-      console.error("NEXT_PUBLIC_API_BASE is not set.");
-      console.error(
-        "Please configure server ports in config/main.yaml and restart the application using: python scripts/start_web.py",
-      );
-      console.error(
-        "The .env.local file will be automatically generated with the correct backend port.",
-      );
+declare global {
+  interface Window {
+    /** Set by PublicApiBaseScript from server env at runtime (see app/layout.tsx). */
+    __DEEPTUTOR_PUBLIC_API_BASE__?: string;
+  }
+}
+
+function normalizeBase(url: string): string {
+  const t = url.trim();
+  if (!t) return "";
+  return t.endsWith("/") ? t.slice(0, -1) : t;
+}
+
+/**
+ * Browser-reachable HTTP origin for the FastAPI app (used for WebSockets; may differ
+ * from getApiBaseUrl when HTTP goes through Next.js rewrites).
+ */
+function getBrowserBackendHttpOrigin(): string | undefined {
+  if (typeof window !== "undefined") {
+    const w = window.__DEEPTUTOR_PUBLIC_API_BASE__?.trim();
+    if (w) return normalizeBase(w);
+  }
+  const env = process.env.NEXT_PUBLIC_API_BASE?.trim();
+  return env ? normalizeBase(env) : undefined;
+}
+
+/**
+ * Base URL for HTTP fetch from the browser.
+ * Uses same-origin + next.config rewrites to FastAPI when the configured API URL is
+ * the frontend origin or unset (Docker all-in-one). Otherwise uses the absolute URL
+ * (e.g. remote LAN or separate API host).
+ */
+export function getApiBaseUrl(): string {
+  if (typeof window !== "undefined") {
+    const explicit = getBrowserBackendHttpOrigin();
+    if (explicit) {
+      try {
+        const u = new URL(explicit, window.location.origin);
+        if (u.origin === window.location.origin) {
+          return "";
+        }
+        return explicit;
+      } catch {
+        return explicit;
+      }
     }
-    // No fallback - port must be configured in config/main.yaml
-    throw new Error(
-      "NEXT_PUBLIC_API_BASE is not configured. Please set server ports in config/main.yaml and restart.",
-    );
-  })();
+    return "";
+  }
+
+  // SSR: talk to FastAPI inside the same container / local machine
+  const port = process.env.BACKEND_PORT || "8001";
+  return `http://127.0.0.1:${port}`;
+}
 
 /**
  * Construct a full API URL from a path
  * @param path - API path (e.g., '/api/v1/knowledge/list')
- * @returns Full URL (e.g., 'http://localhost:8000/api/v1/knowledge/list')
+ * @returns Full URL (e.g., 'http://localhost:8005/api/v1/knowledge/list')
  */
 export function apiUrl(path: string): string {
-  // Remove leading slash if present to avoid double slashes
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
-
-  // Remove trailing slash from base URL if present
-  const base = API_BASE_URL.endsWith("/")
-    ? API_BASE_URL.slice(0, -1)
-    : API_BASE_URL;
+  const base = getApiBaseUrl();
 
   return `${base}${normalizedPath}`;
 }
@@ -41,19 +69,22 @@ export function apiUrl(path: string): string {
 /**
  * Construct a WebSocket URL from a path
  * @param path - WebSocket path (e.g., '/api/v1/solve')
- * @returns WebSocket URL (e.g., 'ws://localhost:{backend_port}/api/v1/solve')
- * Note: backend_port is configured in config/main.yaml
  */
 export function wsUrl(path: string): string {
-  // Security Hardening: Convert http to ws and https to wss.
-  // In production environments (where API_BASE_URL starts with https), this ensures secure websockets.
-  const base = API_BASE_URL.replace(/^http:/, "ws:").replace(/^https:/, "wss:");
-
-  // Remove leading slash if present to avoid double slashes
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
 
-  // Remove trailing slash from base URL if present
-  const normalizedBase = base.endsWith("/") ? base.slice(0, -1) : base;
+  if (typeof window !== "undefined") {
+    const httpOrigin = getBrowserBackendHttpOrigin();
+    if (httpOrigin) {
+      const wsBase = httpOrigin
+        .replace(/^http:/, "ws:")
+        .replace(/^https:/, "wss:");
+      return `${wsBase.replace(/\/$/, "")}${normalizedPath}`;
+    }
+    const p = window.location.protocol === "https:" ? "wss:" : "ws:";
+    return `${p}//${window.location.host}${normalizedPath}`;
+  }
 
-  return `${normalizedBase}${normalizedPath}`;
+  const port = process.env.BACKEND_PORT || "8001";
+  return `ws://127.0.0.1:${port}${normalizedPath}`;
 }

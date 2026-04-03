@@ -213,27 +213,28 @@ RUN cat > /app/start-frontend.sh <<'EOF'
 #!/bin/bash
 set -e
 
-# Get the backend port (default to 8001)
+# Container listens on BACKEND_PORT; browser on host uses BACKEND_HOST_PORT (see docker-compose publish)
 BACKEND_PORT=${BACKEND_PORT:-8001}
+BACKEND_HOST_PORT=${BACKEND_HOST_PORT:-8005}
 FRONTEND_PORT=${FRONTEND_PORT:-3782}
+export BACKEND_PORT BACKEND_HOST_PORT FRONTEND_PORT
 
 # Determine the API base URL with multiple fallback options
-# Priority: NEXT_PUBLIC_API_BASE_EXTERNAL > NEXT_PUBLIC_API_BASE > auto-detect
+# Priority: NEXT_PUBLIC_API_BASE_EXTERNAL > NEXT_PUBLIC_API_BASE > localhost:BACKEND_HOST_PORT
 if [ -n "$NEXT_PUBLIC_API_BASE_EXTERNAL" ]; then
     # Explicit external URL for cloud deployments
     API_BASE="$NEXT_PUBLIC_API_BASE_EXTERNAL"
     echo "[Frontend] 📌 Using external API URL: ${API_BASE}"
 elif [ -n "$NEXT_PUBLIC_API_BASE" ]; then
-    # Custom API base URL
+    # Custom API base URL (set by compose/.env for browser-reachable host port)
     API_BASE="$NEXT_PUBLIC_API_BASE"
     echo "[Frontend] 📌 Using custom API URL: ${API_BASE}"
 else
-    # Default: localhost with configured backend port
-    # Note: This only works for local development, not cloud deployments
-    API_BASE="http://localhost:${BACKEND_PORT}"
+    # Default: host-published port (not BACKEND_PORT — that is only inside the container)
+    API_BASE="http://localhost:${BACKEND_HOST_PORT}"
     echo "[Frontend] 📌 Using default API URL: ${API_BASE}"
     echo "[Frontend] ⚠️  For cloud deployment, set NEXT_PUBLIC_API_BASE_EXTERNAL to your server's public URL"
-    echo "[Frontend]    Example: -e NEXT_PUBLIC_API_BASE_EXTERNAL=https://your-server.com:${BACKEND_PORT}"
+    echo "[Frontend]    Example: -e NEXT_PUBLIC_API_BASE_EXTERNAL=https://your-server.com:${BACKEND_HOST_PORT}"
 fi
 
 echo "[Frontend] 🚀 Starting Next.js frontend on port ${FRONTEND_PORT}..."

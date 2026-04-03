@@ -513,14 +513,16 @@ export default function KnowledgePage() {
 
       if (!res.ok) {
         let errorMessage = `HTTP ${res.status}: Failed to fetch knowledge bases`;
-        let errorDetail = "";
+        const text = await res.text();
         try {
-          const errorData = await res.json();
-          errorDetail = errorData.detail || errorData.message || "";
+          const errorData = JSON.parse(text) as {
+            detail?: string;
+            message?: string;
+          };
+          const errorDetail = errorData.detail || errorData.message || "";
           errorMessage = errorDetail || errorMessage;
           console.error("❌ Error response:", errorData);
-        } catch (parseErr) {
-          const text = await res.text();
+        } catch {
           console.error("❌ Error response (text):", text);
           errorMessage = `${errorMessage}. Response: ${text.substring(0, 200)}`;
         }

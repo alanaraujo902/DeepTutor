@@ -4,6 +4,7 @@ import "./globals.css";
 import Sidebar from "@/components/Sidebar";
 import { GlobalProvider } from "@/context/GlobalContext";
 import ThemeScript from "@/components/ThemeScript";
+import PublicApiBaseScript from "@/components/PublicApiBaseScript";
 import LayoutWrapper from "@/components/LayoutWrapper";
 import { I18nClientBridge } from "@/i18n/I18nClientBridge";
 
@@ -19,6 +20,9 @@ export const metadata: Metadata = {
   description: "Multi-Agent Teaching & Research Copilot",
 };
 
+// Read NEXT_PUBLIC_* from .env at request time (Docker writes .env.local before next start).
+export const dynamic = "force-dynamic";
+
 export default function RootLayout({
   children,
 }: {
@@ -27,6 +31,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        <PublicApiBaseScript />
         <ThemeScript />
       </head>
       <body className={font.className}>

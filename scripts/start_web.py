@@ -343,7 +343,7 @@ def start_frontend():
             )
             f.write("# \n")
             f.write("# To configure for remote access, set in your .env file:\n")
-            f.write("#   NEXT_PUBLIC_API_BASE=http://your-server-ip:8001\n")
+            f.write("#   NEXT_PUBLIC_API_BASE=http://your-server-ip:8005\n")
             f.write("# ============================================\n\n")
             f.write(f"NEXT_PUBLIC_API_BASE={api_base_url}\n")
         print_flush(f"✅ Updated .env.local with API base: {api_base_url}")
