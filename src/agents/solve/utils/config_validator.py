@@ -26,7 +26,18 @@ class ConfigValidator:
     ]
 
     # Supported languages (supports multiple formats)
-    SUPPORTED_LANGUAGES = ["zh", "en", "English", "Chinese"]
+    SUPPORTED_LANGUAGES = [
+        "zh",
+        "en",
+        "pt",
+        "pt-BR",
+        "English",
+        "Chinese",
+        "Portuguese",
+        "portuguese",
+        "brasileiro",
+        "brazilian",
+    ]
 
     # Supported log levels
     SUPPORTED_LOG_LEVELS = ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]

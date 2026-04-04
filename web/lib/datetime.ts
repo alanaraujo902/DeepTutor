@@ -1,7 +1,9 @@
-export type Language = "en" | "zh";
+import type { Language } from "@/types/common";
 
 export function getLocale(lang: Language): string {
-  return lang === "zh" ? "zh-CN" : "en-US";
+  if (lang === "zh") return "zh-CN";
+  if (lang === "pt-BR") return "pt-BR";
+  return "en-US";
 }
 
 export function formatDate(

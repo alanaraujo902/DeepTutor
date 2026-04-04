@@ -3,13 +3,24 @@ import { initReactI18next } from "react-i18next";
 
 import enApp from "@/locales/en/app.json";
 import zhApp from "@/locales/zh/app.json";
+import ptBRApp from "@/locales/pt-BR/app.json";
 
-export type AppLanguage = "en" | "zh";
+export type AppLanguage = "en" | "zh" | "pt-BR";
 
 export function normalizeLanguage(lang: unknown): AppLanguage {
   if (!lang) return "en";
-  const s = String(lang).toLowerCase();
+  const s = String(lang).toLowerCase().replace(/_/g, "-");
   if (s === "zh" || s === "cn" || s === "chinese") return "zh";
+  if (
+    s === "pt-br" ||
+    s === "ptbr" ||
+    s === "pt" ||
+    s === "portuguese" ||
+    s === "brasileiro" ||
+    s === "brazilian"
+  ) {
+    return "pt-BR";
+  }
   return "en";
 }
 
@@ -21,12 +32,14 @@ export function initI18n(language?: unknown) {
   const resources: Resource = {
     en: { app: enApp },
     zh: { app: zhApp },
+    "pt-BR": { app: ptBRApp },
   };
 
   i18n.use(initReactI18next).init({
     resources,
     lng: normalizeLanguage(language),
     fallbackLng: "en",
+    supportedLngs: ["en", "zh", "pt-BR"],
     // Use a single default namespace to keep lookups simple.
     // We intentionally keep keySeparator disabled so keys like "Generating..." remain valid.
     defaultNS: "app",

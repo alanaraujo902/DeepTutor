@@ -177,22 +177,29 @@ def parse_language(language: Any) -> str:
     Supported language representations:
     - English: "en", "english", "English"
     - Chinese: "zh", "chinese", "Chinese"
+    - Portuguese (Brazil) UI: "pt-BR", "pt_br", "pt", "portuguese", ... -> "pt" for prompts/agents
 
     Args:
-        language: Language configuration value (can be "zh"/"en"/"Chinese"/"English" etc.)
+        language: Language configuration value (can be "zh"/"en"/"pt-BR"/etc.)
 
     Returns:
-        Standardized language code: 'zh' or 'en', defaults to 'zh'
+        Standardized language code: 'zh', 'en', or 'pt' (defaults to 'zh')
     """
     if not language:
         return "zh"
 
     if isinstance(language, str):
-        lang_lower = language.lower()
+        lang_lower = language.lower().strip().replace("_", "-")
         if lang_lower in ["en", "english"]:
             return "en"
         if lang_lower in ["zh", "chinese", "cn"]:
             return "zh"
+        if lang_lower in ["pt-br", "ptbr", "pt"] or lang_lower in [
+            "portuguese",
+            "brasileiro",
+            "brazilian",
+        ]:
+            return "pt"
 
     return "zh"  # Default Chinese
 

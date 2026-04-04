@@ -23,6 +23,7 @@ import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import "katex/dist/katex.min.css";
 import { useGlobal } from "@/context/GlobalContext";
+import { getLocale } from "@/lib/datetime";
 import { getApiBaseUrl, apiUrl } from "@/lib/api";
 import { processLatexContent } from "@/lib/latex";
 import AddToNotebookModal from "@/components/AddToNotebookModal";
@@ -57,7 +58,7 @@ const resolveArtifactUrl = (url?: string | null, outputDir?: string) => {
 };
 
 export default function SolverPage() {
-  const { solverState, setSolverState, startSolver, newSolverSession } =
+  const { solverState, setSolverState, startSolver, newSolverSession, uiSettings } =
     useGlobal();
   const { t } = useTranslation();
 
@@ -604,7 +605,9 @@ export default function SolverPage() {
               <div className="text-slate-500 dark:text-slate-400">
                 Tokens:{" "}
                 <span className="font-medium text-slate-700 dark:text-slate-300">
-                  {solverState.tokenStats.tokens.toLocaleString()}
+                  {solverState.tokenStats.tokens.toLocaleString(
+                    getLocale(uiSettings.language),
+                  )}
                 </span>
               </div>
               <div className="h-3 w-px bg-slate-200 dark:bg-slate-600" />

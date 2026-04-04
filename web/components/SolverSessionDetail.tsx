@@ -20,6 +20,7 @@ import "katex/dist/katex.min.css";
 import { apiUrl, getApiBaseUrl } from "@/lib/api";
 import { processLatexContent } from "@/lib/latex";
 import { useGlobal } from "@/context/GlobalContext";
+import { getLocale } from "@/lib/datetime";
 import { useTranslation } from "react-i18next";
 
 interface SolverMessage {
@@ -166,7 +167,7 @@ export default function SolverSessionDetail({
                 <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-2">
                   <Clock className="w-3 h-3" />
                   {new Date(session.created_at * 1000).toLocaleString(
-                    uiSettings.language === "zh" ? "zh-CN" : "en-US",
+                    getLocale(uiSettings.language),
                   )}
                   <span className="mx-1">•</span>
                   {session.messages.length} {t("messages")}
@@ -211,7 +212,9 @@ export default function SolverSessionDetail({
                     )}
                     {session.token_stats.tokens > 0 && (
                       <span className="px-2.5 py-1 text-xs font-medium bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-full">
-                        {session.token_stats.tokens.toLocaleString()}{" "}
+                        {session.token_stats.tokens.toLocaleString(
+                          getLocale(uiSettings.language),
+                        )}{" "}
                         {t("tokens")}
                       </span>
                     )}
@@ -300,7 +303,7 @@ export default function SolverSessionDetail({
                         }`}
                       >
                         {new Date(msg.timestamp * 1000).toLocaleTimeString(
-                          uiSettings.language === "zh" ? "zh-CN" : "en-US",
+                          getLocale(uiSettings.language),
                           { hour: "2-digit", minute: "2-digit" },
                         )}
                       </p>

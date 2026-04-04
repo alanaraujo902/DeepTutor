@@ -33,53 +33,68 @@ function toRel(p, root) {
 const webRoot = path.resolve(process.cwd());
 const localesRoot = path.join(webRoot, "locales");
 const enRoot = path.join(localesRoot, "en");
-const zhRoot = path.join(localesRoot, "zh");
 
-if (!fs.existsSync(enRoot) || !fs.existsSync(zhRoot)) {
-  console.error(`[i18n:parity] Missing locales roots: ${enRoot} or ${zhRoot}`);
+if (!fs.existsSync(enRoot)) {
+  console.error(`[i18n:parity] Missing locales root: ${enRoot}`);
   process.exit(2);
 }
 
 const enFiles = listJsonFiles(enRoot).map((p) => toRel(p, enRoot)).sort();
-const zhFiles = listJsonFiles(zhRoot).map((p) => toRel(p, zhRoot)).sort();
 
-const missingInZh = enFiles.filter((f) => !zhFiles.includes(f));
-const extraInZh = zhFiles.filter((f) => !enFiles.includes(f));
+const localeDirs = fs
+  .readdirSync(localesRoot, { withFileTypes: true })
+  .filter((d) => d.isDirectory() && d.name !== "en")
+  .map((d) => d.name)
+  .sort();
+
+if (!localeDirs.length) {
+  console.error("[i18n:parity] No locale directories besides en");
+  process.exit(2);
+}
 
 let ok = true;
-if (missingInZh.length) {
-  ok = false;
-  console.error("[i18n:parity] Missing zh files:");
-  for (const f of missingInZh) console.error(`- ${f}`);
-}
-if (extraInZh.length) {
-  ok = false;
-  console.error("[i18n:parity] Extra zh files:");
-  for (const f of extraInZh) console.error(`- ${f}`);
-}
 
-for (const rel of enFiles) {
-  if (!zhFiles.includes(rel)) continue;
-  const enPath = path.join(enRoot, rel);
-  const zhPath = path.join(zhRoot, rel);
-  const enJson = loadJson(enPath);
-  const zhJson = loadJson(zhPath);
-  const enKeys = new Set(flattenKeys(enJson));
-  const zhKeys = new Set(flattenKeys(zhJson));
+for (const loc of localeDirs) {
+  const locRoot = path.join(localesRoot, loc);
+  const locFiles = listJsonFiles(locRoot).map((p) => toRel(p, locRoot)).sort();
 
-  const missingKeys = [...enKeys].filter((k) => !zhKeys.has(k)).sort();
-  const extraKeys = [...zhKeys].filter((k) => !enKeys.has(k)).sort();
+  const missingFiles = enFiles.filter((f) => !locFiles.includes(f));
+  const extraFiles = locFiles.filter((f) => !enFiles.includes(f));
 
-  if (missingKeys.length || extraKeys.length) {
+  if (missingFiles.length) {
     ok = false;
-    console.error(`[i18n:parity] Key mismatch in ${rel}`);
-    if (missingKeys.length) {
-      console.error("  Missing zh keys:");
-      for (const k of missingKeys) console.error(`  - ${k}`);
-    }
-    if (extraKeys.length) {
-      console.error("  Extra zh keys:");
-      for (const k of extraKeys) console.error(`  - ${k}`);
+    console.error(`[i18n:parity] Missing files in ${loc}:`);
+    for (const f of missingFiles) console.error(`- ${f}`);
+  }
+  if (extraFiles.length) {
+    ok = false;
+    console.error(`[i18n:parity] Extra files in ${loc}:`);
+    for (const f of extraFiles) console.error(`- ${f}`);
+  }
+
+  for (const rel of enFiles) {
+    if (!locFiles.includes(rel)) continue;
+    const enPath = path.join(enRoot, rel);
+    const locPath = path.join(locRoot, rel);
+    const enJson = loadJson(enPath);
+    const locJson = loadJson(locPath);
+    const enKeys = new Set(flattenKeys(enJson));
+    const locKeys = new Set(flattenKeys(locJson));
+
+    const missingKeys = [...enKeys].filter((k) => !locKeys.has(k)).sort();
+    const extraKeys = [...locKeys].filter((k) => !enKeys.has(k)).sort();
+
+    if (missingKeys.length || extraKeys.length) {
+      ok = false;
+      console.error(`[i18n:parity] Key mismatch in ${loc}/${rel}`);
+      if (missingKeys.length) {
+        console.error(`  Missing keys vs en:`);
+        for (const k of missingKeys) console.error(`  - ${k}`);
+      }
+      if (extraKeys.length) {
+        console.error(`  Extra keys vs en:`);
+        for (const k of extraKeys) console.error(`  - ${k}`);
+      }
     }
   }
 }

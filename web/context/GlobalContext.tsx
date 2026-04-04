@@ -24,6 +24,8 @@ import {
   EXCLUDE_FIELDS,
 } from "@/lib/persistence";
 import { debounce } from "@/lib/debounce";
+import type { Language } from "@/types/common";
+import { normalizeLanguage } from "@/i18n/init";
 
 // Language storage key
 const LANGUAGE_STORAGE_KEY = "deeptutor-language";
@@ -303,10 +305,10 @@ interface GlobalContextType {
   newChatSession: () => void;
 
   // UI Settings
-  uiSettings: { theme: "light" | "dark"; language: "en" | "zh" };
+  uiSettings: { theme: "light" | "dark"; language: Language };
   refreshSettings: () => Promise<void>;
   updateTheme: (theme: "light" | "dark") => Promise<void>;
-  updateLanguage: (language: "en" | "zh") => Promise<void>;
+  updateLanguage: (language: Language) => Promise<void>;
 
   // Sidebar
   sidebarWidth: number;
@@ -447,7 +449,7 @@ export function GlobalProvider({ children }: { children: React.ReactNode }) {
   // --- UI Settings Logic ---
   const [uiSettings, setUiSettings] = useState<{
     theme: "light" | "dark";
-    language: "en" | "zh";
+    language: Language;
   }>({ theme: "light", language: "en" });
 
   const [isInitialized, setIsInitialized] = useState(false);
@@ -459,7 +461,7 @@ export function GlobalProvider({ children }: { children: React.ReactNode }) {
       if (res.ok) {
         const data = await res.json();
         const serverTheme = data.ui?.theme || "light";
-        const serverLanguage = data.ui?.language || "en";
+        const serverLanguage = normalizeLanguage(data.ui?.language || "en");
         setUiSettings({
           theme: serverTheme,
           language: serverLanguage,
@@ -480,10 +482,11 @@ export function GlobalProvider({ children }: { children: React.ReactNode }) {
 
     // Fallback to localStorage
     const storedTheme = getStoredTheme();
-    const storedLanguage =
+    const storedLanguage = normalizeLanguage(
       typeof window !== "undefined"
-        ? (localStorage.getItem(LANGUAGE_STORAGE_KEY) as "en" | "zh") || "en"
-        : "en";
+        ? localStorage.getItem(LANGUAGE_STORAGE_KEY) || "en"
+        : "en",
+    );
 
     const themeToUse = storedTheme || "light";
     setUiSettings({
@@ -510,7 +513,7 @@ export function GlobalProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const updateLanguage = async (newLanguage: "en" | "zh") => {
+  const updateLanguage = async (newLanguage: Language) => {
     // Update UI immediately
     setUiSettings((prev) => ({ ...prev, language: newLanguage }));
     if (typeof window !== "undefined") {
@@ -534,10 +537,11 @@ export function GlobalProvider({ children }: { children: React.ReactNode }) {
     if (!isInitialized) {
       // First apply localStorage theme immediately to avoid flash
       const initialTheme = initializeTheme();
-      const storedLanguage =
+      const storedLanguage = normalizeLanguage(
         typeof window !== "undefined"
-          ? (localStorage.getItem(LANGUAGE_STORAGE_KEY) as "en" | "zh") || "en"
-          : "en";
+          ? localStorage.getItem(LANGUAGE_STORAGE_KEY) || "en"
+          : "en",
+      );
 
       setUiSettings({
         theme: initialTheme,

@@ -42,7 +42,7 @@ class SidebarNavOrder(BaseModel):
 
 class UISettings(BaseModel):
     theme: Literal["light", "dark"] = "light"
-    language: Literal["zh", "en"] = "en"
+    language: Literal["zh", "en", "pt-BR"] = "en"
     sidebar_description: Optional[str] = None
     sidebar_nav_order: Optional[SidebarNavOrder] = None
 
@@ -52,7 +52,7 @@ class ThemeUpdate(BaseModel):
 
 
 class LanguageUpdate(BaseModel):
-    language: Literal["zh", "en"]
+    language: Literal["zh", "en", "pt-BR"]
 
 
 class SidebarDescriptionUpdate(BaseModel):

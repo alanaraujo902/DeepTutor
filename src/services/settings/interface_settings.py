@@ -22,19 +22,22 @@ DEFAULT_UI_SETTINGS: dict[str, Any] = {
 
 def _normalize_language(language: Any, default: str = "en") -> str:
     """
-    Normalize language codes:
+    Normalize language codes for persisted UI settings:
     - en/english -> en
     - zh/chinese/cn -> zh
+    - pt/pt-br/portuguese/... -> pt-BR
     """
     if language is None or language == "":
         language = default
 
     if isinstance(language, str):
-        s = language.lower().strip()
+        s = language.lower().strip().replace("_", "-")
         if s in {"en", "english"}:
             return "en"
         if s in {"zh", "chinese", "cn"}:
             return "zh"
+        if s in {"pt-br", "ptbr", "pt"} or s in {"portuguese", "brasileiro", "brazilian"}:
+            return "pt-BR"
 
     # Fall back to default
     if isinstance(default, str):

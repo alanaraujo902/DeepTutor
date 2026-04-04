@@ -6,6 +6,7 @@ import { ConfigType } from "./types";
 export const LANGUAGE_OPTIONS = [
   { value: "en" as const, label: "English" },
   { value: "zh" as const, label: "中文" },
+  { value: "pt-BR" as const, label: "Português (Brasil)" },
 ];
 
 // Provider options - Cloud services first, then local deployments

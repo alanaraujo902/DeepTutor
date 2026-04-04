@@ -20,7 +20,7 @@ import {
   Eye,
 } from "lucide-react";
 import { apiUrl } from "@/lib/api";
-import { formatDate } from "@/lib/datetime";
+import { formatDate, getLocale } from "@/lib/datetime";
 import { useGlobal } from "@/context/GlobalContext";
 import ActivityDetail from "@/components/ActivityDetail";
 import ChatSessionDetail from "@/components/ChatSessionDetail";
@@ -375,12 +375,10 @@ export default function HistoryPage() {
                                 <Clock className="w-3 h-3" />
                                 {new Date(
                                   entry.timestamp * 1000,
-                                ).toLocaleTimeString(
-                                  uiSettings.language === "zh"
-                                    ? "zh-CN"
-                                    : "en-US",
-                                  { hour: "2-digit", minute: "2-digit" },
-                                )}
+                                ).toLocaleTimeString(getLocale(uiSettings.language), {
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                                })}
                               </span>
                             </div>
                             <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100 truncate pr-4">

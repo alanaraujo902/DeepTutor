@@ -25,7 +25,7 @@ if str(_project_root) not in sys.path:
 
 from src.config.settings import settings
 from src.logging import LLMStats, get_logger
-from src.services.config import get_agent_params
+from src.services.config import get_agent_params, parse_language
 from src.services.llm import complete as llm_complete
 from src.services.llm import get_llm_config, get_token_limit_kwargs, supports_response_format
 from src.services.llm import stream as llm_stream
@@ -337,6 +337,31 @@ class BaseAgent(ABC):
     # LLM Call Interface
     # -------------------------------------------------------------------------
 
+    _PT_BR_OUTPUT_SUFFIX = (
+        "\n\n[Language / Idioma] Always respond in Brazilian Portuguese (pt-BR). "
+        "Responda sempre em português do Brasil (pt-BR)."
+    )
+
+    def _apply_pt_br_output_instruction(
+        self,
+        system_prompt: str,
+        messages: list[dict[str, str]] | None,
+    ) -> tuple[str, list[dict[str, str]] | None]:
+        """Append pt-BR output instruction when UI/config language maps to Portuguese."""
+        if parse_language(self.language) != "pt":
+            return system_prompt, messages
+        suffix = self._PT_BR_OUTPUT_SUFFIX
+        if messages:
+            out: list[dict[str, str]] = [dict(m) for m in messages]
+            for i, m in enumerate(out):
+                if m.get("role") == "system":
+                    prev = str(m.get("content") or "")
+                    out[i] = {**m, "content": prev + suffix}
+                    return system_prompt, out
+            out.insert(0, {"role": "system", "content": suffix.strip()})
+            return system_prompt, out
+        return (system_prompt or "") + suffix, messages
+
     async def call_llm(
         self,
         user_prompt: str,
@@ -373,6 +398,8 @@ class BaseAgent(ABC):
         temperature = temperature if temperature is not None else self.get_temperature()
         max_tokens = max_tokens if max_tokens is not None else self.get_max_tokens()
         max_retries = self.get_max_retries()
+
+        system_prompt, messages = self._apply_pt_br_output_instruction(system_prompt, messages)
 
         # Record call start time
         start_time = time.time()
@@ -488,6 +515,8 @@ class BaseAgent(ABC):
         model = model or self.get_model()
         temperature = temperature if temperature is not None else self.get_temperature()
         max_tokens = max_tokens if max_tokens is not None else self.get_max_tokens()
+
+        system_prompt, messages = self._apply_pt_br_output_instruction(system_prompt, messages)
 
         # Build kwargs
         kwargs = {

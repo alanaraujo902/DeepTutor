@@ -16,6 +16,8 @@ import rehypeRaw from "rehype-raw";
 import "katex/dist/katex.min.css";
 import { Mermaid } from "../Mermaid";
 import { useTranslation } from "react-i18next";
+import { useGlobal } from "@/context/GlobalContext";
+import { getLocale } from "@/lib/datetime";
 import {
   GitBranch,
   Zap,
@@ -73,6 +75,7 @@ export const ResearchDashboard: React.FC<ResearchDashboardProps> = ({
   isExportingPdf = false,
 }) => {
   const { t } = useTranslation();
+  const { uiSettings } = useGlobal();
   const { global, tasks, activeTaskIds, planning, reporting } = state;
 
   // Track previous stage to detect changes and reset user selection
@@ -455,7 +458,9 @@ export const ResearchDashboard: React.FC<ResearchDashboardProps> = ({
               <ListTree
                 className={`w-4 h-4 ${isCompleted ? "text-emerald-500 dark:text-emerald-400" : "text-slate-400 dark:text-slate-500"}`}
               />
-              <span>{global.totalBlocks} topics</span>
+              <span>
+                {global.totalBlocks} {t("topics")}
+              </span>
             </div>
           )}
           {reporting.wordCount && (
@@ -463,13 +468,20 @@ export const ResearchDashboard: React.FC<ResearchDashboardProps> = ({
               <FileText
                 className={`w-4 h-4 ${isCompleted ? "text-emerald-500 dark:text-emerald-400" : "text-slate-400 dark:text-slate-500"}`}
               />
-              <span>{reporting.wordCount.toLocaleString()} words</span>
+              <span>
+                {reporting.wordCount.toLocaleString(
+                  getLocale(uiSettings.language),
+                )}{" "}
+                {t("words")}
+              </span>
             </div>
           )}
           {reporting.outline && reporting.outline.sections.length > 0 && (
             <div className="flex items-center gap-1.5">
               <FileText className="w-4 h-4 text-slate-400 dark:text-slate-500" />
-              <span>{reporting.outline.sections.length} sections</span>
+              <span>
+                {reporting.outline.sections.length} {t("sections")}
+              </span>
             </div>
           )}
         </div>
